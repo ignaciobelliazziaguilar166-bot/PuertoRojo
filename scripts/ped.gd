@@ -62,6 +62,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not alive:
 		return
+	var w := get_tree().get_first_node_in_group("world")
+	if w != null and "state" in w and str(w.state) != "playing":
+		velocity = Vector3.ZERO
+		return
 	panic_timer = maxf(0.0, panic_timer - delta)
 	if panic_timer > 0.0:
 		state = "flee"

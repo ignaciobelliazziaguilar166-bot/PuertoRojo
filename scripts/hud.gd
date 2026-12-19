@@ -47,7 +47,9 @@ var message_tween: Tween
 var feed_box: VBoxContainer
 
 var title_enter: Label
+var title_mode: Label
 var title_time := 0.0
+var selected_mode := "story"
 var end_title: Label
 var end_sub: Label
 var end_stats: Label
@@ -402,6 +404,16 @@ func _build_title() -> void:
 	spacer2.custom_minimum_size = Vector2(0, 18)
 	v.add_child(spacer2)
 
+	title_mode = _label("MODO:  HISTORIA   <   >   MODO LIBRE", Lib.FONT_BOLD, 24, WHITE)
+	title_mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_mode.add_theme_constant_override("outline_size", 6)
+	title_mode.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	v.add_child(title_mode)
+
+	var mode_hint := _label("FLECHAS IZQ/DER para cambiar modo  ·  ENTER para empezar", Lib.FONT_MEDIUM, 15, Color(0.72,0.8,0.9))
+	mode_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(mode_hint)
+
 	title_enter = _label("PULSA  ENTER  PARA JUGAR", Lib.FONT_TITLE, 30, GOLD)
 	title_enter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_enter.add_theme_constant_override("outline_size", 6)
@@ -670,6 +682,18 @@ func show_title(visible: bool) -> void:
 	gameplay.visible = not visible
 	if visible:
 		title_time = 0.0
+
+
+func set_mode_selection(mode: String) -> void:
+	selected_mode = mode
+	if title_mode == null:
+		return
+	if mode == "free":
+		title_mode.text = "MODO:  HISTORIA      [ MODO LIBRE ]"
+		title_mode.add_theme_color_override("font_color", CYAN)
+	else:
+		title_mode.text = "MODO:  [ HISTORIA ]      MODO LIBRE"
+		title_mode.add_theme_color_override("font_color", GOLD)
 
 
 func show_pause(visible: bool) -> void:

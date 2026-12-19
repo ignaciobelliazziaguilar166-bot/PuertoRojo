@@ -38,6 +38,18 @@ func _ready() -> void:
 	elif type == "ammo":
 		col = Color(1.0, 0.75, 0.15)
 		label = "MUNICIÓN"
+	elif type == "rocket":
+		col = Color(1.0, 0.45, 0.1)
+		label = "LANZACOHETES"
+	elif type == "pistol":
+		col = Color(0.9, 0.9, 0.95)
+		label = "PISTOLA"
+	elif type == "smg":
+		col = Color(0.4, 1.0, 0.8)
+		label = "SUBFUSIL"
+	elif type == "shotgun":
+		col = Color(1.0, 0.7, 0.2)
+		label = "ESCOPETA"
 
 	var glow_mat := Lib.glow(col, 4.0)
 	var dark := Lib.mat(Color(0.03, 0.03, 0.04), 0.4, 0.5)
@@ -50,6 +62,21 @@ func _ready() -> void:
 		shield.rotation_degrees.z = 45.0
 		var inner := Lib.mesh_box(spin_node, Vector3(0.24, 0.3, 0.15), Vector3.ZERO, dark, false)
 		inner.rotation_degrees.z = 45.0
+	elif type == "rocket":
+		Lib.mesh_box(spin_node, Vector3(0.18, 0.18, 0.75), Vector3.ZERO, glow_mat, false)
+		Lib.mesh_box(spin_node, Vector3(0.28, 0.28, 0.14), Vector3(0, 0, -0.38), Lib.mat(Color(0.2,0.2,0.22),0.4,0.5), false)
+		for k in range(4):
+			var fin := Lib.mesh_box(spin_node, Vector3(0.02, 0.18, 0.12), Vector3(0, 0.12 if k%2==0 else -0.12, 0.25), glow_mat, false)
+			if k >= 2:
+				fin.rotation_degrees.z = 90
+	elif type in ["pistol", "smg", "shotgun"]:
+		# silueta simple de arma
+		Lib.mesh_box(spin_node, Vector3(0.12, 0.18, 0.55), Vector3(0, -0.05, 0.05), dark, false)
+		Lib.mesh_box(spin_node, Vector3(0.1, 0.12, 0.62), Vector3(0, 0.08, -0.05), glow_mat, false)
+		if type == "smg":
+			Lib.mesh_box(spin_node, Vector3(0.08, 0.24, 0.18), Vector3(0, -0.12, -0.1), dark, false)
+		if type == "shotgun":
+			Lib.mesh_box(spin_node, Vector3(0.14, 0.1, 0.72), Vector3(0, 0.1, -0.08), glow_mat, false)
 	else:
 		Lib.mesh_box(spin_node, Vector3(0.55, 0.32, 0.28), Vector3.ZERO, glow_mat, false)
 		Lib.mesh_box(spin_node, Vector3(0.4, 0.1, 0.3), Vector3(0, 0.2, 0), dark, false)
@@ -100,6 +127,21 @@ func _on_body_entered(body: Node) -> void:
 			p.add_armor(55.0)
 		"ammo":
 			p.add_ammo(35)
+		"rocket":
+			p.reserve_ammo[3] += 3
+			if p.mag_ammo[3] <= 0:
+				p.mag_ammo[3] = 1
+				p.reserve_ammo[3] = max(0, p.reserve_ammo[3]-1)
+			p.switch_weapon(3)
+		"pistol":
+			p.reserve_ammo[0] += 24
+			p.switch_weapon(0)
+		"smg":
+			p.reserve_ammo[1] += 60
+			p.switch_weapon(1)
+		"shotgun":
+			p.reserve_ammo[2] += 16
+			p.switch_weapon(2)
 	active = false
 	visible = false
 	set_deferred("monitoring", false)

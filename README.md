@@ -1,219 +1,153 @@
+<div align="center">
+
+<img src="assets/screenshots/pr_03_city.jpg" alt="Puerto Rojo banner" width="100%"/>
+
 # PUERTO ROJO
 
-Juego de acción 3D en una ciudad nocturna, con coches, armas, bandas y policía.
-Está hecho con **Godot 4.4** y todo su contenido es **100 % procedural**: la ciudad,
-los vehículos, los personajes, las armas, los efectos, los sonidos y los shaders se
-generan por código. No usa modelos, texturas ni audio externos.
+**Juego 3D de acción en mundo abierto (estilo sandbox urbano), hecho en Godot 4.4.**  
+Conduce, pelea, completa misiones y sobrevive a la policía en una ciudad nocturna de neón.
 
-> Inspirado en el estilo de los sandbox urbanos de mundo abierto, con identidad
-> propia: Puerto Rojo, una ciudad portuaria bajo la lluvia y el neón.
+<p>
+  <img alt="Version" src="https://img.shields.io/badge/versión-1.1.0-ff3b4f?style=for-the-badge"/>
+  <img alt="Godot" src="https://img.shields.io/badge/Godot-4.4-478cbf?style=for-the-badge&logo=godotengine&logoColor=white"/>
+  <img alt="Plataformas" src="https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux%20%7C%20Android-22c55e?style=for-the-badge"/>
+  <img alt="Idioma" src="https://img.shields.io/badge/idioma-Español-f59e0b?style=for-the-badge"/>
+</p>
 
-**Versión 1.0.0** (ver el archivo [`VERSION`](VERSION))
+<p>
+  <a href="#-jugar-rápido"><b>Jugar rápido</b></a> ·
+  <a href="#-modos-de-juego"><b>Modos</b></a> ·
+  <a href="#-controles"><b>Controles</b></a> ·
+  <a href="#-capturas"><b>Capturas</b></a> ·
+  <a href="#-android-gama-mediaalta"><b>Android</b></a>
+</p>
+
+</div>
 
 ---
 
-## Para Windows
+## 🎮 Qué es Puerto Rojo
 
-El repositorio incluye la versión compilada para Windows en `builds\`:
-`PuertoRojo.exe` y `PuertoRojo.pck`. Basta con ejecutar **`jugar_windows.bat`**
-en la raíz del repositorio; no hace falta instalar Godot.
+**Puerto Rojo** es un juego de acción 3D en una ciudad nocturna generada por código:
+- 🚗 Maneja autos
+- 🔫 Usa armas (pistola, subfusil, escopeta, lanzacohetes)
+- 🚓 Sube tu nivel de búsqueda y enfréntate a la policía
+- 🎯 Completa misiones de historia o juega libre
 
----
+> Todo el contenido visual principal es **procedural** (ciudad, vehículos, personajes, efectos y sonidos), sin assets externos pesados.
 
-## Requisitos
+## ✨ Novedades (v1.1.0)
 
-- **Godot 4.4.1 o superior** (versión estándar, *no* la de .NET).
-  Descarga: <https://godotengine.org/download>
-- Windows, Linux o macOS.
-- GPU compatible con **Vulkan / Forward+** (recomendado). Con gráficas antiguas
-  puede funcionar el renderizador de compatibilidad, pero se pierden algunos efectos.
-- Unos 5 MB de disco.
+- ✅ Corregido bug donde podías morir en la pantalla de inicio si esperabas mucho.
+- ✅ Nuevo **Modo Historia** con 5 misiones encadenadas.
+- ✅ Nuevo **Modo Libre** para spawnear coches, armas y enemigos.
+- ✅ Mejoras de jugabilidad y estabilidad.
+- ✅ Capturas reales del juego y README más simple.
+- ✅ Exportación multiplataforma (Windows/Linux/Android).
 
-No hace falta exportar el proyecto: se ejecuta directamente desde el código.
+## 🕹️ Modos de juego
 
-### Exportar el .exe de Windows (opcional)
+### 📖 Modo Historia (5 misiones)
+1. **Contacto**: consigue un coche y recorre la ciudad.
+2. **Primer golpe**: elimina al primer teniente.
+3. **Armamento**: consigue el lanzacohetes.
+4. **Guerra de bandas**: elimina a los tenientes restantes.
+5. **Extracción**: llega al helipuerto y escapa.
 
-El proyecto incluye `export_presets.cfg` con la preseta **Windows Desktop**.
-Para generar el ejecutable:
+### 🧨 Modo Libre
+Haz lo que quieras en la ciudad:
+- Spawnea vehículos y armas
+- Genera enemigos o policía
+- Limpia la búsqueda
+- Cura vida/chaleco y recarga munición
 
-1. Instala las plantillas de exportación de Godot 4.4.1 (descarga el `.tpz`
-   de <https://github.com/godotengine/godot-builds/releases> y extráyelo en
-   `~/.local/share/godot/export_templates/4.4.1.stable/`).
-2. Ejecuta:
+## ⌨️ Controles
 
+| Acción | Tecla |
+|---|---|
+| Moverse | `W A S D` |
+| Correr | `Shift` |
+| Saltar | `Espacio` |
+| Apuntar / Disparar | Mouse derecho / izquierdo |
+| Recargar | `R` |
+| Cambiar arma | `1 2 3 4` |
+| Entrar / salir del coche | `F` |
+| Luces del coche | `H` |
+| Pausa | `Esc` |
+
+### Controles extra del Modo Libre
+| Acción | Tecla |
+|---|---|
+| Spawnear coche | `C` |
+| Spawnear arma/recogible | `V` |
+| Spawnear enemigo | `B` |
+| Spawnear policía | `N` |
+| Limpiar búsqueda | `G` |
+| Curar + munición | `T` |
+
+## 🚀 Jugar rápido
+
+### Windows (lo más fácil)
+1. Descarga este repo (botón verde **Code > Download ZIP**).
+2. Abre la carpeta `builds`.
+3. Doble clic en `PuertoRojo.exe` (o usa `jugar_windows.bat`).
+
+> No necesitas instalar Godot para jugar la versión de Windows.
+
+### Linux
 ```bash
-/tmp/opencode/Godot_v4.4.1-stable_linux.x86_64 --headless --path /home/hans/PuertoRojo --export-release "Windows Desktop" /home/hans/PuertoRojo/builds/PuertoRojo.exe
+./Godot_v4.4.1-stable_linux.x86_64 --path .
 ```
-
----
-
-## Cómo ejecutar
-
-### Linux / macOS
-
+O usa el script:
 ```bash
-cd PuertoRojo
-chmod +x jugar.sh
 ./jugar.sh
 ```
 
-También puedes lanzarlo directamente si Godot está en el `PATH`:
+## 📱 Android (gama media/alta)
+
+- Preset de exportación Android incluido (`export_presets.cfg`, ARM64, Android 8+).
+- La versión Android usa ajustes reducidos (menos lluvia/partículas) para mejorar rendimiento en gama media/alta.
+- Para generar el APK en tu PC (con Android SDK + build-tools configurados en Godot):
 
 ```bash
-godot --path PuertoRojo
+godot4 --headless --path . --export-release "Android" builds/PuertoRojo.apk
 ```
 
-Si tu binario está en otro sitio:
+> En este entorno no se pudo generar el APK porque falta configurar build-tools/apksigner del Android SDK; el proyecto ya queda listo para exportarlo.
 
-```bash
-GODOT_BIN=/ruta/a/Godot_v4.4.1-stable_linux.x86_64 ./jugar.sh
-```
+## 📸 Capturas
 
-### Windows
+<div align="center">
+  <img src="assets/screenshots/pr_01_title.jpg" alt="Menú" width="49%"/>
+  <img src="assets/screenshots/pr_03_city.jpg" alt="Ciudad" width="49%"/>
+  <img src="assets/screenshots/pr_06_car.jpg" alt="Conducción" width="49%"/>
+  <img src="assets/screenshots/pr_08_aim_fire.jpg" alt="Combate" width="49%"/>
+  <img src="assets/screenshots/pr_05_explosion.jpg" alt="Explosión" width="49%"/>
+  <img src="assets/screenshots/pr_10_win.jpg" alt="Victoria" width="49%"/>
+</div>
 
-Doble clic en **`jugar.bat`**. Si Godot no está en el `PATH`, copia
-`Godot_v4.4.1-stable_win64.exe` junto a `jugar.bat` o define la variable
-`GODOT_BIN` con la ruta del ejecutable.
+## 🛠️ Hecho con
 
-También puedes abrir el proyecto desde el gestor de proyectos de Godot
-seleccionando `project.godot`, o con:
+- [Godot Engine 4.4](https://godotengine.org/) (GDScript)
+- Modelos/ciudad/efectos/sonidos generados por código
 
-```bash
-godot --path PuertoRojo --editor
-```
+## 📁 Estructura del proyecto
 
-### Si el juego se abre muy grande o muy pequeño
-
-```bash
-godot --path PuertoRojo --resolution 1280x720
-```
-
-### Primera ejecución con otra versión de Godot
-
-El ZIP incluye la caché de importación para que el juego arranque directamente.
-Si usas una versión distinta de Godot o la caché no es válida, importa los
-recursos una vez y vuelve a ejecutar:
-
-```bash
-godot --headless --import --path PuertoRojo
-godot --path PuertoRojo
-```
-
----
-
-## Controles
-
-| Tecla / botón | Acción |
-|---|---|
-| `W A S D` / flechas | Moverse a pie y conducir |
-| Ratón | Mirar y apuntar |
-| Clic izquierdo | Disparar |
-| Clic derecho | Apuntar con precisión (mira) |
-| `Espacio` | Saltar a pie / freno de mano en el coche |
-| `F` | Entrar o salir del vehículo |
-| `R` | Recargar |
-| `1` `2` `3` `4` | Pistola, subfusil, escopeta, lanzacohetes |
-| `H` | Luces del coche |
-| `Esc` | Pausa |
-| `Enter` | Empezar / reiniciar |
-| `Q` | Salir desde los menús |
-
----
-
-## Objetivo
-
-1. Elimina a los **tres tenientes** de la banda. Aparecen marcados en el minimapa
-   y en el panel de objetivo.
-2. Al caer el último, se desbloquea el **helipuerto** y la extracción en helicóptero.
-3. Llega a la zona marcada, sube al helipuerto y escapa para completar la misión.
-
-Si te matan, la partida termina y puedes reiniciar con `Enter`.
-
----
-
-## Sistemas del juego
-
-- **Ciudad procedural**: manzanas, calles, aceras, edificios con ventanas
-  iluminadas, neones, farolas, lluvia, niebla volumetrica y relámpagos.
-- **Conducción arcade**: coches con suspensión, tracción, freno de mano, derrapes,
-  humo, daños y explosiones. Luces y faros con conos reales.
-- **Cuatro armas** con cadencia, dispersión, retroceso, recarga y munición propias.
-  El lanzacohetes dispara un proyectil con explosión radial.
-- **Combate**: enemigos con IA de patrulla, alerta, persecución y disparo en ráfagas;
-  los peatones entran en pánico con los tiroteos.
-- **Sistema de búsqueda policial** de 5 estrellas: los delitos suben el nivel,
-  aparecen agentes y coches patrulla, y el nivel baja si dejas de delinquir.
-- **Recogibles** de salud, chaleco y munición repartidos por la ciudad.
-- **HUD completo**: salud, chaleco, arma y munición, estrellas de búsqueda,
-  minimapa, velocímetro, avisos, objetivo y pantallas de título, pausa y final.
-- **Audio sintetizado**: disparos, motor, derrapes, lluvia, sirenas, helicóptero,
-  explosiones y música, generados con `tools/gen_audio.py`.
-
----
-
-## Consejos
-
-- Usa las esquinas y los coches como cobertura: los tenientes disparan en ráfagas.
-- La escopeta es devastadora a corta distancia; el subfusil, más preciso a media.
-- El lanzacohetes tiene una sola bala por cargador y recarga lenta: úsalo contra
-  grupos o para escapar de un cerco.
-- Atropellar o disparar en público sube el nivel de búsqueda. Si te persiguen,
-  corre, cambia de calle y espera a que baje.
-- Los recogibles reaparecen con el tiempo. Los azules son chaleco, los verdes salud
-  y los amarillos munición.
-
----
-
-## Estructura del proyecto
-
-```
+```text
 PuertoRojo/
-├── project.godot          Configuración del proyecto
-├── main.tscn              Escena principal
-├── jugar.sh / jugar.bat   Lanzadores
-├── scripts/
-│   ├── main.gd            Mundo, misión, policía, ambiente y flujo de juego
-│   ├── player.gd          Jugador, cámara, armas y vehículos
-│   ├── vehicle.gd         Física y presentación de los coches
-│   ├── enemy.gd           IA de bandas, tenientes y policía
-│   ├── ped.gd             Peatones
-│   ├── pickup.gd          Recogibles
-│   ├── projectile.gd      Cohete
-│   ├── explosion.gd       Explosión y daño radial
-│   ├── city_builder.gd    Generación de la ciudad
-│   ├── lib.gd             Materiales, geometría y personajes procedurales
-│   ├── hud.gd             Interfaz completa
-│   ├── minimap.gd         Minimapa dibujado a mano
-│   ├── crosshair.gd       Mira dinámica
-│   └── sfx.gd             Carga y reproducción de audio
-├── shaders/               Cielo, suelo, edificios, postproceso y daño
-├── ui/                    Fuentes Rajdhani y Bebas Neue (+ licencia OFL)
-├── audio/                 Efectos y música sintetizados (WAV)
-└── tools/gen_audio.py     Generador de todo el audio
+├── main.tscn / project.godot
+├── scripts/        # lógica del juego (jugador, IA, ciudad, HUD, modos)
+├── shaders/        # cielo, edificios, suelo, postproceso
+├── assets/         # audio, fuentes y capturas
+├── builds/         # ejecutables exportados
+└── docs/           # notas técnicas
 ```
 
----
+## ⚠️ Nota
 
-## Notas técnicas
-
-- Renderizador **Forward+**, con glow, SSAO, SSR, niebla volumétrica, sombras
-  suavizadas y un shader de postproceso (viñeta, aberración y grano).
-- Física con capas separadas para mundo, jugador, personajes, vehículos,
-  recogibles, proyectiles y efectos.
-- Los controles se registran en tiempo de ejecución en `main.gd`, así que el
-  proyecto funciona sin depender de un mapa de entrada preconfigurado.
-- Todo el audio se genera con Python y se reproduce con `AudioStreamWAV`.
-- Si necesitas más rendimiento, baja la resolución con `--resolution` o reduce
-  `msaa_3d` en `project.godot`.
+Proyecto independiente creado para aprendizaje/demostración. No está afiliado a Rockstar Games ni a GTA.
 
 ---
-
-## Créditos
-
-- Motor: **Godot Engine 4.4.1** (MIT).
-- Tipografías: **Rajdhani** (Indian Type Foundry) y **Bebas Neue**
-  (Ryoichi Tsunekawa), ambas bajo SIL Open Font License. El texto de la licencia
-  está en `ui/OFL.txt`.
-- Código, ciudad, modelos, efectos, shaders y audio: creados para este proyecto.
-
-Puedes usar, modificar y ampliar el proyecto libremente.
+<div align="center">
+Hecho con ❤️ en Godot · <b>Puerto Rojo</b>
+</div>
