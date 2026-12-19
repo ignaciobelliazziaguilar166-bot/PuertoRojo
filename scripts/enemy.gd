@@ -143,6 +143,13 @@ func set_stats() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	if world != null and "state" in world and str(world.state) != "playing":
+		# en titulo/pausa/fin: quedarse quieto y no disparar
+		velocity = Vector3.ZERO
+		if not is_on_floor():
+			velocity.y -= 22.0 * delta
+			move_and_slide()
+		return
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Player
 		if player == null:

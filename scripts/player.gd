@@ -612,6 +612,9 @@ func _update_crosshair(delta: float) -> void:
 func take_damage(amount: float, _hit_pos := Vector3.ZERO, _normal := Vector3.UP, _source: Node = null) -> void:
 	if dead or amount <= 0.0:
 		return
+	var w := get_tree().get_first_node_in_group("world")
+	if w != null and "state" in w and str(w.state) != "playing":
+		return
 	var dmg := amount
 	if armor > 0.0:
 		var absorbed := minf(armor, dmg * 0.7)

@@ -17,6 +17,11 @@ var kills := 0
 var lieutenants_killed := 0
 var max_wanted := 0
 var won := false
+var game_mode := "story" # story | free
+var mission_stage := 0
+var mission_done := false
+var story_missions: Array[Dictionary] = []
+var free_spawn_cooldown := 0.0
 
 var lieutenants: Array = []
 var mission_index := 0
@@ -89,6 +94,7 @@ func _ready() -> void:
 	player.input_enabled = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.show_title(true)
+	hud.set_mode_selection(game_mode)
 
 	if OS.get_environment("PR_CAPTURE") != "":
 		_auto_capture.call_deferred()
@@ -577,13 +583,20 @@ func handle_menu_event(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match state:
 			"title":
-				if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER or event.keycode == KEY_SPACE:
+				if event.keycode == KEY_LEFT or event.keycode == KEY_RIGHT or event.keycode == KEY_A or event.keycode == KEY_D:
+					game_mode = "free" if game_mode == "story" else "story"
+					if hud != null:
+						hud.set_mode_selection(game_mode)
+					Sfx.play_2d(self, "ui", -12.0, 1.0)
+				elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER or event.keycode == KEY_SPACE:
 					start_game()
 				elif event.keycode == KEY_ESCAPE or event.keycode == KEY_Q:
 					get_tree().quit()
 			"playing":
 				if event.keycode == KEY_ESCAPE:
 					set_paused(true)
+				elif game_mode == "free":
+					_handle_free_mode_key(event.keycode)
 			"paused":
 				if event.keycode == KEY_ESCAPE:
 					set_paused(false)
@@ -609,8 +622,10 @@ func start_game() -> void:
 	player.input_enabled = true
 	hud.show_title(false)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	hud.message("ELIMINA A LOS TRES TENIENTES", 3.4)
-	hud.add_feed("MISIÓN INICIADA  ·  PUERTO ROJO", Hud.CYAN)
+	if game_mode == "free":
+		_start_free_mode()
+	else:
+		_start_story_mode()
 
 
 func set_paused(paused: bool) -> void:
@@ -722,7 +737,8 @@ func _create_rain() -> void:
 	add_child(rain_follower)
 
 	var p := CPUParticles3D.new()
-	p.amount = 1100
+	var mobile := OS.has_feature("mobile") or OS.has_feature("android")
+	p.amount = 420 if mobile else 1100
 	p.lifetime = 0.72
 	p.preprocess = 1.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -871,15 +887,36 @@ func _create_hud() -> void:
 func _setup_mission() -> void:
 	lieutenants_killed = 0
 	mission_index = 0
+	mission_stage = 0
+	mission_done = false
+	_setup_story_missions()
 	_refresh_target()
-	hud.set_objective("ELIMINA A LOS TENIENTES DE LA BANDA")
-	hud.set_progress("TENIENTES  0 / %d" % TOTAL_LIEUTENANTS)
+	if game_mode == "free":
+		hud.set_objective("MODO LIBRE: explora, conduce y arma caos")
+		hud.set_progress("C= coche  V= arma  B= enemigo  G= limpiar búsqueda")
+	else:
+		_apply_story_stage()
 
 
 func _refresh_target() -> void:
 	if extraction_active:
 		mission_target = extraction
 		return
+	if game_mode == "free":
+		mission_target = player.global_position
+		return
+	# en historia, respetar objetivo de la etapa cuando no es de eliminar tenientes
+	if game_mode == "story" and mission_stage >= 0 and mission_stage < story_missions.size():
+		var t := str(story_missions[mission_stage].get("type", ""))
+		if t == "get_rocket":
+			mission_target = _find_pickup_pos("rocket")
+			return
+		if t == "drive_km":
+			mission_target = player.global_position
+			return
+		if t == "extract":
+			mission_target = extraction
+			return
 	for idx in range(lieutenants.size()):
 		var lt = lieutenants[idx]
 		if is_instance_valid(lt) and not lt.dead:
@@ -914,13 +951,17 @@ func on_enemy_killed(enemy: Node, source: Node) -> void:
 		lieutenants_killed += 1
 		hud.add_feed("TENIENTE ELIMINADO  (%d/%d)" % [lieutenants_killed, TOTAL_LIEUTENANTS], Hud.GOLD)
 		hud.message("TENIENTE ELIMINADO", 2.4)
-		hud.set_progress("TENIENTES  %d / %d" % [lieutenants_killed, TOTAL_LIEUTENANTS])
+		if game_mode == "story":
+			_update_story_progress()
+		else:
+			hud.set_progress("TENIENTES  %d / %d" % [lieutenants_killed, TOTAL_LIEUTENANTS])
 		add_heat(9.0)
 		Sfx.play_2d(self, "hit", -5.0, 0.6)
-		if lieutenants_killed >= TOTAL_LIEUTENANTS:
+		if game_mode != "free" and lieutenants_killed >= TOTAL_LIEUTENANTS and mission_stage >= 3:
 			begin_extraction()
 		else:
 			_refresh_target()
+		_check_story_progress()
 	elif enemy.is_cop:
 		hud.add_feed("POLICÍA ABATIDO", Color(0.55, 0.75, 1.0))
 		add_heat(26.0)
@@ -982,12 +1023,276 @@ func spawn_pickup(pos: Vector3, type: String) -> void:
 	add_child(pk)
 
 
+# -------------------------------------------------------------------- modos
+
+func _setup_story_missions() -> void:
+	story_missions = [
+		{"title": "CONTACTO", "objective": "Encuentra un coche y recorre la ciudad.", "type": "drive_km", "target": 0.6},
+		{"title": "PRIMER GOLPE", "objective": "Elimina al primer teniente de la banda.", "type": "kill_lieutenant", "target": 1},
+		{"title": "ARMAMENTO", "objective": "Consigue el lanzacohetes y munición.", "type": "get_rocket", "target": 1},
+		{"title": "GUERRA DE BANDAS", "objective": "Elimina a los dos tenientes restantes.", "type": "kill_lieutenant", "target": 3},
+		{"title": "EXTRACCIÓN", "objective": "Llega al helipuerto y escapa de Puerto Rojo.", "type": "extract", "target": 1},
+	]
+
+
+func _start_story_mode() -> void:
+	game_mode = "story"
+	mission_stage = 0
+	mission_done = false
+	_drive_distance = 0.0
+	_last_drive_pos = Vector3.ZERO
+	extraction_active = false
+	if beacon != null:
+		beacon.visible = false
+	if heli_marker != null:
+		heli_marker.visible = false
+	heat = 0.0
+	_set_wanted(0)
+	_apply_story_stage()
+	hud.message("MODO HISTORIA  ·  " + str(story_missions[0]["title"]), 3.2)
+	hud.add_feed("MISIÓN 1/5: " + str(story_missions[0]["title"]), Hud.CYAN)
+	Sfx.play_2d(self, "ui", -10.0, 0.9)
+
+
+func _start_free_mode() -> void:
+	game_mode = "free"
+	mission_stage = -1
+	mission_done = false
+	extraction_active = false
+	if beacon != null:
+		beacon.visible = false
+	if heli_marker != null:
+		heli_marker.visible = false
+	heat = 0.0
+	_set_wanted(0)
+	# dar arsenal completo
+	player.reserve_ammo = [120, 240, 60, 8]
+	player.mag_ammo = [12, 30, 6, 1]
+	player.health = 100.0
+	player.armor = 100.0
+	hud.set_objective("MODO LIBRE: causa caos o explora la ciudad")
+	hud.set_progress("C coche  ·  V arma/munición  ·  B enemigo  ·  N policía  ·  G limpiar búsqueda  ·  T curar")
+	hud.message("MODO LIBRE ACTIVADO", 3.0)
+	hud.add_feed("SPAWN: C coche  V arma  B enemigo  N poli  G limpiar  T curar", Hud.GOLD)
+	Sfx.play_2d(self, "ui", -10.0, 0.8)
+
+
+func _apply_story_stage() -> void:
+	if mission_stage < 0 or mission_stage >= story_missions.size():
+		return
+	var m: Dictionary = story_missions[mission_stage]
+	hud.set_objective(str(m["objective"]))
+	_update_story_progress()
+	# marcar objetivo segun etapa
+	match str(m["type"]):
+		"drive_km":
+			mission_target = player.global_position
+		"kill_lieutenant":
+			_refresh_target()
+		"get_rocket":
+			_ensure_rocket_pickup()
+			mission_target = _find_pickup_pos("rocket")
+		"extract":
+			begin_extraction()
+
+
+func _update_story_progress() -> void:
+	if game_mode != "story" or mission_stage < 0 or mission_stage >= story_missions.size():
+		return
+	var m: Dictionary = story_missions[mission_stage]
+	match str(m["type"]):
+		"drive_km":
+			var km := _player_distance_km()
+			hud.set_progress("DISTANCIA  %.2f / %.2f km" % [km, float(m["target"])])
+		"kill_lieutenant":
+			hud.set_progress("TENIENTES  %d / %d" % [lieutenants_killed, int(m["target"])])
+		"get_rocket":
+			var has := player.reserve_ammo[3] > 0 or player.mag_ammo[3] > 0 or player.current_weapon == 3
+			hud.set_progress("LANZACOHETES: %s" % ("CONSEGUIDO" if has else "BUSCA EL RECOGIBLE DORADO"))
+		"extract":
+			hud.set_progress("HELIPUERTO MARCADO EN EL MAPA")
+
+
+var _drive_distance := 0.0
+var _last_drive_pos := Vector3.ZERO
+
+func _player_distance_km() -> float:
+	return _drive_distance / 1000.0
+
+
+func _track_drive_distance(delta: float) -> void:
+	if state != "playing":
+		return
+	var p := player.global_position
+	if _last_drive_pos == Vector3.ZERO:
+		_last_drive_pos = p
+		return
+	var d := p.distance_to(_last_drive_pos)
+	if d > 0.2 and d < 50.0:
+		# contar sobre todo en coche
+		if player.driving != null:
+			_drive_distance += d
+		else:
+			_drive_distance += d * 0.15
+	_last_drive_pos = p
+
+
+func _ensure_rocket_pickup() -> void:
+	# asegurar que exista un recogible de rocket visible
+	var found := false
+	for n in get_tree().get_nodes_in_group("pickups"):
+		if n is Pickup and str(n.type) == "rocket":
+			found = true
+			break
+	if not found:
+		var pos := player.global_position + Vector3(8, 0.2, -6)
+		var pk := Pickup.new()
+		pk.type = "rocket"
+		pk.position = pos
+		pk.respawn_time = 9999.0
+		add_child(pk)
+		hud.add_feed("HA APARECIDO UN LANZACOHETES CERCA", Hud.GOLD)
+
+
+func _find_pickup_pos(t: String) -> Vector3:
+	var best := extraction
+	var best_d := 99999.0
+	for n in get_tree().get_nodes_in_group("pickups"):
+		if n is Pickup and str(n.type) == t:
+			var d := player.global_position.distance_to(n.global_position)
+			if d < best_d:
+				best_d = d
+				best = n.global_position
+	return best
+
+
+func _check_story_progress() -> void:
+	if game_mode != "story" or state != "playing" or mission_done:
+		return
+	if mission_stage < 0 or mission_stage >= story_missions.size():
+		return
+	var m: Dictionary = story_missions[mission_stage]
+	var done := false
+	match str(m["type"]):
+		"drive_km":
+			done = _player_distance_km() >= float(m["target"])
+		"kill_lieutenant":
+			done = lieutenants_killed >= int(m["target"])
+		"get_rocket":
+			done = (player.reserve_ammo[3] > 0 or player.mag_ammo[3] > 0 or player.current_weapon == 3)
+		"extract":
+			done = won
+	_update_story_progress()
+	if done:
+		_advance_story()
+
+
+func _advance_story() -> void:
+	if mission_stage >= story_missions.size() - 1:
+		mission_done = true
+		return
+	mission_stage += 1
+	var m: Dictionary = story_missions[mission_stage]
+	hud.message("MISIÓN %d/5: %s" % [mission_stage + 1, str(m["title"])], 3.0)
+	hud.add_feed("NUEVA MISIÓN: " + str(m["title"]), Hud.CYAN)
+	Sfx.play_2d(self, "ui", -8.0, 0.75)
+	_apply_story_stage()
+
+
+func _handle_free_mode_key(keycode: int) -> void:
+	if state != "playing" or game_mode != "free":
+		return
+	if free_spawn_cooldown > 0.0:
+		return
+	match keycode:
+		KEY_C:
+			_spawn_free_car()
+			free_spawn_cooldown = 0.5
+		KEY_V:
+			_spawn_free_weapon()
+			free_spawn_cooldown = 0.3
+		KEY_B:
+			_spawn_free_enemy()
+			free_spawn_cooldown = 0.5
+		KEY_N:
+			_spawn_free_cop()
+			free_spawn_cooldown = 0.5
+		KEY_G:
+			heat = 0.0
+			_set_wanted(0)
+			_clear_police()
+			hud.message("BÚSQUEDA LIMPIA", 1.8)
+			free_spawn_cooldown = 0.3
+		KEY_T:
+			player.health = 100.0
+			player.armor = 100.0
+			player.reserve_ammo = [120, 240, 60, 8]
+			hud.message("SALUD Y MUNICIÓN RESTAURADAS", 1.8)
+			free_spawn_cooldown = 0.3
+
+
+func _spawn_free_car() -> void:
+	var car := Car.new()
+	var colors := [Color(0.75,0.03,0.06), Color(0.03,0.08,0.16), Color(0.85,0.55,0.05), Color(0.05,0.28,0.15), Color(0.8,0.8,0.82), Color(0.1,0.1,0.12)]
+	car.paint = colors[rng.randi_range(0, colors.size()-1)]
+	car.kind = ["sport","sedan","muscle"][rng.randi_range(0,2)]
+	var forward := -player.global_transform.basis.z
+	forward.y = 0
+	if forward.length() < 0.1:
+		forward = Vector3(0,0,-1)
+	forward = forward.normalized()
+	car.position = player.global_position + forward * 7.0 + Vector3.UP * 0.8
+	car.rotation.y = player.camera_yaw
+	add_child(car)
+	hud.add_feed("COCHE SPAWNEADO", Hud.CYAN)
+
+
+func _spawn_free_weapon() -> void:
+	var types := ["pistol","smg","shotgun","rocket","health","armor","ammo"]
+	var t := str(types[rng.randi_range(0, types.size()-1)])
+	var pos := player.global_position + -player.global_transform.basis.z.normalized() * 2.5 + Vector3.UP * 0.3
+	var pk := Pickup.new()
+	pk.type = t
+	pk.position = pos
+	pk.respawn_time = 9999.0
+	add_child(pk)
+	hud.add_feed("RECOGIBLE: " + t.to_upper(), Hud.GOLD)
+
+
+func _spawn_free_enemy() -> void:
+	var e := Enemy.new()
+	var forward := -player.global_transform.basis.z
+	forward.y = 0
+	if forward.length() < 0.1:
+		forward = Vector3(0,0,-1)
+	e.position = player.global_position + forward.normalized() * 18.0 + Vector3.UP * 0.2
+	add_child(e)
+	e.alerted = true
+	hud.add_feed("ENEMIGO SPAWNEADO", Color(1.0,0.5,0.4))
+
+
+func _spawn_free_cop() -> void:
+	var e := Enemy.new()
+	e.is_cop = true
+	var forward := -player.global_transform.basis.z
+	forward.y = 0
+	if forward.length() < 0.1:
+		forward = Vector3(0,0,-1)
+	e.position = player.global_position + forward.normalized() * 20.0 + Vector3.UP * 0.2
+	add_child(e)
+	e.alerted = true
+	add_heat(20.0)
+	hud.add_feed("POLICÍA SPAWNEADA", Color(0.6,0.8,1.0))
+
+
 # -------------------------------------------------------------------- policia
 
 func add_heat(amount: float) -> void:
 	if state != "playing":
 		return
-	heat = clampf(heat + amount, 0.0, 100.0)
+	# en modo libre la búsqueda sube más lento (el jugador la controla)
+	var mult := 0.65 if game_mode == "free" else 1.0
+	heat = clampf(heat + amount * mult, 0.0, 100.0)
 	heat_cooldown = 8.5
 	var s := 0
 	if heat >= 8.0:
@@ -1185,6 +1490,11 @@ func _process(delta: float) -> void:
 		var d := player.global_position.distance_to(extraction)
 		if d < 9.5 and not player.dead:
 			_win()
+
+	# modos
+	free_spawn_cooldown = maxf(0.0, free_spawn_cooldown - delta)
+	_track_drive_distance(delta)
+	_check_story_progress()
 
 
 func _win() -> void:
