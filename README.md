@@ -8,7 +8,7 @@
 Conduce, pelea, completa misiones y sobrevive a la policía en una ciudad nocturna de neón.
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/versión-1.1.0-ff3b4f?style=for-the-badge"/>
+  <img alt="Version" src="https://img.shields.io/badge/versión-1.2.0-ff3b4f?style=for-the-badge"/>
   <img alt="Godot" src="https://img.shields.io/badge/Godot-4.4-478cbf?style=for-the-badge&logo=godotengine&logoColor=white"/>
   <img alt="Plataformas" src="https://img.shields.io/badge/plataformas-Windows%20%7C%20Linux%20%7C%20Android-22c55e?style=for-the-badge"/>
   <img alt="Idioma" src="https://img.shields.io/badge/idioma-Español-f59e0b?style=for-the-badge"/>
@@ -36,7 +36,7 @@ Conduce, pelea, completa misiones y sobrevive a la policía en una ciudad noctur
 
 > Todo el contenido visual principal es **procedural** (ciudad, vehículos, personajes, efectos y sonidos), sin assets externos pesados.
 
-## ✨ Novedades (v1.1.0)
+## ✨ Novedades (v1.2.0)
 
 - ✅ Corregido bug donde podías morir en la pantalla de inicio si esperabas mucho.
 - ✅ Nuevo **Modo Historia** con 5 misiones encadenadas.

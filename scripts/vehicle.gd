@@ -72,36 +72,58 @@ func _build() -> void:
 	var cabin_h := 0.58 if not is_sport else 0.46
 	var wheel_r := 0.37 if not is_sport else 0.39
 
-	# chasis
-	var main := Lib.mesh_box(self, Vector3(1.92, body_h, 4.15), Vector3(0, body_low, 0), paint_m)
+	# chasis principal (capas para silueta más suave)
+	var main := Lib.mesh_box(self, Vector3(1.96, body_h, 4.22), Vector3(0, body_low, 0), paint_m)
 	mesh_list.append(main)
-	Lib.mesh_box(self, Vector3(1.82, 0.18, 3.95), Vector3(0, body_low - body_h * 0.5, 0), trim_m)
-	# capo y maletero
-	Lib.mesh_box(self, Vector3(1.78, 0.16, 1.15), Vector3(0, body_low + body_h * 0.44, -1.42), paint_m)
-	Lib.mesh_box(self, Vector3(1.78, 0.13, 0.95), Vector3(0, body_low + body_h * 0.44, 1.5), paint_m)
+	Lib.mesh_box(self, Vector3(1.86, body_h * 0.55, 4.05), Vector3(0, body_low - body_h * 0.18, 0), paint_m)
+	Lib.mesh_box(self, Vector3(1.82, 0.16, 3.95), Vector3(0, body_low - body_h * 0.52, 0), trim_m)
+	# pasos de rueda / ensanchamiento
+	for sx in [-0.98, 0.98]:
+		for zz in [-1.34, 1.36]:
+			Lib.mesh_box(self, Vector3(0.22, 0.34, 0.95), Vector3(sx, -0.02, zz), trim_m)
+			Lib.mesh_box(self, Vector3(0.16, 0.28, 0.78), Vector3(sx * 0.98, 0.04, zz), paint_m)
+	# capo y maletero con inclinación simulada por capas
+	Lib.mesh_box(self, Vector3(1.80, 0.18, 1.25), Vector3(0, body_low + body_h * 0.42, -1.42), paint_m)
+	Lib.mesh_box(self, Vector3(1.62, 0.10, 0.95), Vector3(0, body_low + body_h * 0.52, -1.55), paint_m)
+	Lib.mesh_box(self, Vector3(1.78, 0.14, 1.00), Vector3(0, body_low + body_h * 0.42, 1.52), paint_m)
+	Lib.mesh_box(self, Vector3(1.58, 0.08, 0.70), Vector3(0, body_low + body_h * 0.50, 1.62), paint_m)
 	# cabina
-	var cabin := Lib.mesh_box(self, Vector3(1.56, cabin_h, 1.85), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.5, 0.18), paint_m)
+	var cabin := Lib.mesh_box(self, Vector3(1.52, cabin_h, 1.78), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.5, 0.20), paint_m)
 	mesh_list.append(cabin)
+	Lib.mesh_box(self, Vector3(1.44, cabin_h * 0.22, 1.62), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.86, 0.24), paint_m)
+	# interior simple (asientos/oscuro)
+	Lib.mesh_box(self, Vector3(1.28, cabin_h * 0.45, 1.45), Vector3(0, body_low + body_h * 0.45 + cabin_h * 0.35, 0.25), Lib.mat(Color(0.06,0.06,0.07),0.1,0.8), false)
 	# cristales
-	Lib.mesh_box(self, Vector3(1.47, cabin_h * 0.78, 1.72), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.52, 0.18), glass_m, false)
-	Lib.mesh_box(self, Vector3(1.58, cabin_h * 0.45, 0.9), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.55, -0.65), glass_m, false)
+	Lib.mesh_box(self, Vector3(1.44, cabin_h * 0.72, 1.62), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.54, 0.20), glass_m, false)
+	Lib.mesh_box(self, Vector3(1.54, cabin_h * 0.42, 0.84), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.56, -0.62), glass_m, false)
+	Lib.mesh_box(self, Vector3(1.50, cabin_h * 0.34, 0.64), Vector3(0, body_low + body_h * 0.5 + cabin_h * 0.52, 1.0), glass_m, false)
+	# marcos de ventana
+	for sx in [-0.76, 0.76]:
+		Lib.mesh_box(self, Vector3(0.05, cabin_h * 0.75, 0.08), Vector3(sx, body_low + body_h * 0.5 + cabin_h * 0.52, -0.68), trim_m)
+		Lib.mesh_box(self, Vector3(0.05, cabin_h * 0.75, 0.08), Vector3(sx, body_low + body_h * 0.5 + cabin_h * 0.52, 1.02), trim_m)
 	# techo
-	Lib.mesh_box(self, Vector3(1.5, 0.09, 1.55), Vector3(0, body_low + body_h * 0.5 + cabin_h, 0.2), paint_m)
+	Lib.mesh_box(self, Vector3(1.46, 0.08, 1.45), Vector3(0, body_low + body_h * 0.5 + cabin_h, 0.22), paint_m)
 	# pilares
-	for sx in [-0.78, 0.78]:
-		Lib.mesh_box(self, Vector3(0.08, cabin_h, 0.12), Vector3(sx, body_low + body_h * 0.5 + cabin_h * 0.5, -0.72), paint_m)
-		Lib.mesh_box(self, Vector3(0.08, cabin_h, 0.12), Vector3(sx, body_low + body_h * 0.5 + cabin_h * 0.5, 1.08), paint_m)
+	for sx in [-0.74, 0.74]:
+		Lib.mesh_box(self, Vector3(0.09, cabin_h, 0.12), Vector3(sx, body_low + body_h * 0.5 + cabin_h * 0.5, -0.68), paint_m)
+		Lib.mesh_box(self, Vector3(0.09, cabin_h, 0.12), Vector3(sx, body_low + body_h * 0.5 + cabin_h * 0.5, 1.04), paint_m)
+		Lib.mesh_box(self, Vector3(0.08, cabin_h * 0.85, 0.10), Vector3(sx, body_low + body_h * 0.5 + cabin_h * 0.48, 0.18), trim_m)
 	# paragolpes
-	Lib.mesh_box(self, Vector3(1.98, 0.2, 0.26), Vector3(0, -0.12, -2.12), trim_m)
-	Lib.mesh_box(self, Vector3(1.98, 0.2, 0.26), Vector3(0, -0.12, 2.12), trim_m)
-	Lib.mesh_box(self, Vector3(1.55, 0.22, 0.08), Vector3(0, 0.14, -2.15), trim_m)
+	Lib.mesh_box(self, Vector3(2.02, 0.24, 0.30), Vector3(0, -0.10, -2.14), trim_m)
+	Lib.mesh_box(self, Vector3(2.02, 0.24, 0.30), Vector3(0, -0.10, 2.14), trim_m)
+	Lib.mesh_box(self, Vector3(1.65, 0.20, 0.08), Vector3(0, 0.14, -2.17), trim_m)
+	Lib.mesh_box(self, Vector3(1.2, 0.06, 0.06), Vector3(0, -0.02, -2.20), chrome_m)
 	# parrilla
-	Lib.mesh_box(self, Vector3(0.9, 0.18, 0.06), Vector3(0, 0.12, -2.16), Lib.mat(Color(0.01, 0.01, 0.012), 0.9, 0.4))
+	Lib.mesh_box(self, Vector3(0.96, 0.22, 0.06), Vector3(0, 0.10, -2.18), Lib.mat(Color(0.02, 0.02, 0.025), 0.8, 0.35))
+	for gx in range(-3,4):
+		Lib.mesh_box(self, Vector3(0.03, 0.16, 0.07), Vector3(gx * 0.12, 0.10, -2.18), chrome_m, false)
 	# retrovisores
-	for sx in [-0.92, 0.92]:
-		Lib.mesh_box(self, Vector3(0.2, 0.12, 0.24), Vector3(sx, body_low + body_h * 0.55, -0.55), paint_m)
-	# faldones
-	Lib.mesh_box(self, Vector3(1.95, 0.12, 3.5), Vector3(0, -0.24, 0), trim_m)
+	for sx in [-0.94, 0.94]:
+		Lib.mesh_box(self, Vector3(0.22, 0.10, 0.26), Vector3(sx, body_low + body_h * 0.58, -0.52), paint_m)
+		Lib.mesh_box(self, Vector3(0.02, 0.08, 0.18), Vector3(sx * 1.05, body_low + body_h * 0.58, -0.52), glass_m, false)
+	# faldones y líneas de carrocería
+	Lib.mesh_box(self, Vector3(1.98, 0.12, 3.6), Vector3(0, -0.24, 0), trim_m)
+	Lib.mesh_box(self, Vector3(1.99, 0.02, 3.0), Vector3(0, body_low + 0.02, 0), Lib.mat(paint.darkened(0.35),0.3,0.4), false)
 	# faros
 	var head_m := Lib.glow(Color(1.0, 0.93, 0.76), 3.0)
 	for sx in [-0.62, 0.62]:

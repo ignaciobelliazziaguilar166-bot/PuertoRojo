@@ -703,9 +703,27 @@ func _build_environment() -> void:
 	env.ssr_depth_tolerance = 0.22
 
 	env.adjustment_enabled = true
-	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.14
+	env.adjustment_brightness = 0.98
+	env.adjustment_contrast = 1.12
+	env.adjustment_saturation = 0.92
+
+	var mobile := OS.has_feature("mobile") or OS.has_feature("android")
+	env.volumetric_fog_enabled = not mobile
+	env.volumetric_fog_density = 0.01
+	env.volumetric_fog_albedo = Color(0.16, 0.18, 0.24)
+	env.volumetric_fog_emission = Color(0.03, 0.04, 0.07)
+	env.volumetric_fog_emission_energy = 0.5
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 90.0
+
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.18, 0.2, 0.3)
+	env.fog_density = 0.0018 if mobile else 0.0012
+	env.fog_aerial_perspective = 0.2
+	if mobile:
+		env.ssr_enabled = false
+		env.ssao_enabled = false
+		env.glow_bloom = 0.08
 
 	we.environment = env
 	add_child(we)
@@ -713,13 +731,15 @@ func _build_environment() -> void:
 	moon = DirectionalLight3D.new()
 	moon.name = "Luna"
 	moon.rotation_degrees = Vector3(-42, 128, 0)
-	moon.light_color = Color(0.62, 0.72, 1.0)
-	moon.light_energy = 0.85
+	moon.light_color = Color(0.58, 0.68, 1.0)
+	moon.light_energy = 1.15
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 110.0
+	moon.directional_shadow_max_distance = 130.0
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-	moon.shadow_bias = 0.06
+	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
+	moon.shadow_bias = 0.04
+	moon.shadow_normal_bias = 1.2
+	moon.shadow_blur = 0.8
 	add_child(moon)
 
 	lightning = DirectionalLight3D.new()
