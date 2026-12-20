@@ -105,15 +105,16 @@ O usa el script:
 
 ## 📱 Android (gama media/alta)
 
-- Preset de exportación Android incluido (`export_presets.cfg`, ARM64, Android 8+).
-- La versión Android usa ajustes reducidos (menos lluvia/partículas) para mejorar rendimiento en gama media/alta.
-- Para generar el APK en tu PC (con Android SDK + build-tools configurados en Godot):
+- ✅ APK listo: `builds/PuertoRojo.apk` (ARM64, firmado, Android 8+ / minSdk 24).
+- Recomendado para celulares de gama media y alta.
+- La versión Android usa ajustes reducidos (menos lluvia/niebla pesada) para mejor rendimiento.
 
+**Instalar:** copia el APK al celular y ábrelo (activa “Instalar apps desconocidas” si te lo pide).
+
+**Regenerar APK (en PC con Godot 4.4):**
 ```bash
-godot4 --headless --path . --export-release "Android" builds/PuertoRojo.apk
+./Godot_v4.4.1-stable_linux.x86_64 --headless --path . --export-release "Android" builds/PuertoRojo.apk
 ```
-
-> En este entorno no se pudo generar el APK porque falta configurar build-tools/apksigner del Android SDK; el proyecto ya queda listo para exportarlo.
 
 ## 📸 Capturas
 
