@@ -336,7 +336,8 @@ static func _neon_sign(body: StaticBody3D, w: float, d: float, h: float, side: i
 	label.position = Vector3(0, 0, 0.02)
 	sign_root.add_child(label)
 	# luz de neon (solo algunas para mantener el rendimiento)
-	if rng.randf() < 0.22:
+	var mobile := OS.has_feature("mobile") or OS.has_feature("android")
+	if (not mobile) and rng.randf() < 0.18:
 		var l := OmniLight3D.new()
 		l.light_color = col
 		l.light_energy = 1.2
@@ -369,6 +370,13 @@ static func _awning(body: StaticBody3D, w: float, d: float, side: int, rng: Rand
 
 
 static func _streetlight(root: Node3D, pos: Vector3, side: int, with_light: bool) -> void:
+	var mobile := OS.has_feature("mobile") or OS.has_feature("android")
+	if mobile:
+		with_light = false
+		# luces más simples en móvil (menos nodos)
+		# 1 de cada 2
+		if int(abs(pos.x + pos.z)) % 2 == 0:
+			return
 	var pole_mat := Lib.mat(Color(0.09, 0.095, 0.11), 0.6, 0.45)
 	var g := Node3D.new()
 	g.position = pos

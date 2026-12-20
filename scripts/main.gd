@@ -55,7 +55,7 @@ var music: AudioStreamPlayer
 var moon: DirectionalLight3D
 
 
-const APP_VERSION := "1.3.0"
+const APP_VERSION := "1.3.2"
 const VERSION_URL := "https://raw.githubusercontent.com/ignaciobelliazziaguilar166-bot/PuertoRojo/main/VERSION"
 const DOWNLOAD_URL := "https://github.com/ignaciobelliazziaguilar166-bot/PuertoRojo/releases/latest"
 
@@ -63,6 +63,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("world")
 	rng.randomize()
+	_apply_performance_profile()
 
 	_setup_input()
 	_build_environment()
@@ -547,6 +548,10 @@ func _setup_input() -> void:
 	_add_action("back", [_key(KEY_S), _key(KEY_DOWN)])
 	_add_action("left", [_key(KEY_A), _key(KEY_LEFT)])
 	_add_action("right", [_key(KEY_D), _key(KEY_RIGHT)])
+	_add_action("move_forward", [_key(KEY_W), _key(KEY_UP)])
+	_add_action("move_back", [_key(KEY_S), _key(KEY_DOWN)])
+	_add_action("move_left", [_key(KEY_A), _key(KEY_LEFT)])
+	_add_action("move_right", [_key(KEY_D), _key(KEY_RIGHT)])
 	_add_action("sprint", [_key(KEY_SHIFT)])
 	_add_action("jump", [_key(KEY_SPACE)])
 	_add_action("brake", [_key(KEY_SPACE)])
@@ -762,23 +767,23 @@ func _build_environment() -> void:
 	env.adjustment_contrast = 1.12
 	env.adjustment_saturation = 0.92
 
-	var mobile := OS.has_feature("mobile") or OS.has_feature("android")
-	env.volumetric_fog_enabled = not mobile
-	env.volumetric_fog_density = 0.01
-	env.volumetric_fog_albedo = Color(0.16, 0.18, 0.24)
-	env.volumetric_fog_emission = Color(0.03, 0.04, 0.07)
-	env.volumetric_fog_emission_energy = 0.5
-	env.volumetric_fog_anisotropy = 0.55
-	env.volumetric_fog_length = 90.0
-
+	var mobile := _is_mobile()
+	# Modo rendimiento para móvil (celulares gama baja/media/alta)
+	env.volumetric_fog_enabled = false
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.18, 0.2, 0.3)
-	env.fog_density = 0.0018 if mobile else 0.0012
-	env.fog_aerial_perspective = 0.2
+	env.fog_density = 0.0022 if mobile else 0.0012
+	env.fog_aerial_perspective = 0.15 if mobile else 0.2
+	env.glow_enabled = not mobile
+	env.ssao_enabled = false
+	env.ssr_enabled = false
+	env.sdfgi_enabled = false
+	env.ssao_enabled = false
 	if mobile:
-		env.ssr_enabled = false
-		env.ssao_enabled = false
-		env.glow_bloom = 0.08
+		env.tonemap_exposure = 1.15
+		env.adjustment_brightness = 1.0
+		env.adjustment_contrast = 1.04
+		env.adjustment_saturation = 0.95
 
 	we.environment = env
 	add_child(we)
@@ -788,13 +793,13 @@ func _build_environment() -> void:
 	moon.rotation_degrees = Vector3(-42, 128, 0)
 	moon.light_color = Color(0.58, 0.68, 1.0)
 	moon.light_energy = 1.15
-	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 130.0
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	moon.shadow_enabled = not _is_mobile()
+	moon.directional_shadow_max_distance = 90.0 if _is_mobile() else 130.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
 	moon.shadow_bias = 0.04
 	moon.shadow_normal_bias = 1.2
-	moon.shadow_blur = 0.8
+	moon.shadow_blur = 0.6
 	add_child(moon)
 
 	lightning = DirectionalLight3D.new()
@@ -812,8 +817,8 @@ func _create_rain() -> void:
 	add_child(rain_follower)
 
 	var p := CPUParticles3D.new()
-	var mobile := OS.has_feature("mobile") or OS.has_feature("android")
-	p.amount = 420 if mobile else 1100
+	var mobile := _is_mobile()
+	p.amount = 0 if mobile else 700
 	p.lifetime = 0.72
 	p.preprocess = 1.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -886,7 +891,11 @@ func _spawn_player(pos: Vector3, yaw: float) -> void:
 
 
 func _spawn_cars(list: Array) -> void:
-	for data in list:
+	var limit := list.size()
+	if _is_mobile():
+		limit = mini(list.size(), 8)
+	for i in range(limit):
+		var data = list[i]
 		var car := Car.new()
 		car.paint = data.color
 		car.kind = str(data.kind)
@@ -925,10 +934,12 @@ func _spawn_lieutenants(list: Array) -> void:
 
 func _spawn_peds(list: Array) -> void:
 	var count := 0
+	var max_count := 10 if _is_mobile() else 28
+	var chance := 0.25 if _is_mobile() else 0.65
 	for p in list:
-		if count >= 20:
+		if count >= max_count:
 			break
-		if rng.randf() > 0.55:
+		if rng.randf() > chance:
 			continue
 		if p.distance_to(player.global_position) < 8.0:
 			continue
@@ -939,7 +950,11 @@ func _spawn_peds(list: Array) -> void:
 
 
 func _spawn_pickups(list: Array) -> void:
+	var spawned := 0
+	var max_count := 8 if _is_mobile() else 999
 	for data in list:
+		if spawned >= max_count:
+			break
 		var pos: Vector3 = data.pos
 		if pos.distance_to(player.global_position) < 6.0:
 			continue
@@ -947,6 +962,7 @@ func _spawn_pickups(list: Array) -> void:
 		pk.type = str(data.type)
 		pk.position = pos
 		add_child(pk)
+		spawned += 1
 
 
 func _create_hud() -> void:
@@ -1655,3 +1671,24 @@ func _is_newer_version(latest: String, current: String) -> bool:
 		if ai < bi:
 			return false
 	return false
+
+
+func _apply_performance_profile() -> void:
+	var mobile := _is_mobile()
+	# Ajustes de rendimiento agresivos para móvil
+	if mobile:
+		Engine.max_fps = 40
+		# bajar resolución interna para que corra en gama media/baja
+		var vp := get_viewport()
+		if vp:
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+			vp.scaling_3d_scale = 0.65
+			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+			vp.use_debanding = false
+		# calidad de sombras baja
+		RenderingServer.directional_shadow_atlas_set_size(1024, true)
+		RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+	else:
+		Engine.max_fps = 60

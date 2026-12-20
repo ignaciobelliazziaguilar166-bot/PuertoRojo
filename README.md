@@ -103,13 +103,12 @@ O usa el script:
 ./jugar.sh
 ```
 
-## 📱 Android (gama media/alta)
+## 📱 Android (gama media/alta y también gama media/baja)
 
 - ✅ APK listo: `builds/PuertoRojo.apk` (ARM64, firmado, Android 8+ / minSdk 24).
-- Recomendado para celulares de gama media y alta.
-- **Controles táctiles en celular:** joystick + botones (disparar, apuntar, saltar, entrar al auto, recargar, arma, pausa). Ya no necesitas teclado.
+- **Controles táctiles reales (2 joysticks):** joystick izquierdo para moverte/manejar y joystick derecho para mirar/apuntar. Botones: disparar, apuntar, saltar/freno, entrar/salir del auto, recargar, correr, cambiar arma y pausa.
+- **Optimizado para celular:** sin niebla volumétrica/SSAO/SSR en móvil, menos lluvia, menos NPCs/autos/luces, resolución interna reducida y 45 FPS máx para que corra más fluido.
 - Al abrir el juego detecta si hay una versión nueva y muestra un aviso para descargar la actualización.
-- La versión Android usa ajustes reducidos (menos lluvia/niebla pesada) para mejor rendimiento.
 
 **Instalar / actualizar:** descarga el APK nuevo, ábrelo e instálalo encima de la anterior (activa “Instalar apps desconocidas” si te lo pide).
 

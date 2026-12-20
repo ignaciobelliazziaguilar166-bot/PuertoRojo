@@ -160,6 +160,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _is_look_touch(pos: Vector2) -> bool:
+	if mobile:
+		return false # en móvil usa joystick de mirar
 	var vp := get_viewport().get_visible_rect().size
 	# lado derecho de la pantalla, sin pisar la zona del joystick inferior izquierdo
 	if pos.x < vp.x * 0.38:

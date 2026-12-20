@@ -331,10 +331,33 @@ func _build_title() -> void:
 	title_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(title_screen)
 
+	# fondo con captura del juego (más bonito)
+	var bg_tex := TextureRect.new()
+	bg_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var tex = load("res://assets/screenshots/screenshot_2.png")
+	if tex == null:
+		tex = load("res://assets/screenshots/screenshot_1.png")
+	bg_tex.texture = tex
+	bg_tex.modulate = Color(0.55, 0.58, 0.72, 1.0)
+	title_screen.add_child(bg_tex)
+
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.008, 0.01, 0.018, 0.78)
+	bg.color = Color(0.01, 0.01, 0.03, 0.40)
 	title_screen.add_child(bg)
+	# degradado superior/inferior para look más bonito
+	var top := ColorRect.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.offset_bottom = 320
+	top.color = Color(0.0, 0.0, 0.0, 0.62)
+	title_screen.add_child(top)
+	var bottom := ColorRect.new()
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom.offset_top = -320
+	bottom.color = Color(0.0, 0.0, 0.0, 0.72)
+	title_screen.add_child(bottom)
 	var top_line := ColorRect.new()
 	top_line.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_line.offset_bottom = 3
@@ -389,8 +412,8 @@ func _build_title() -> void:
 	v.add_child(spacer)
 
 	var controls := PanelContainer.new()
-	controls.custom_minimum_size = Vector2(700, 0)
-	var cs := _panel_style(Color(0.015, 0.025, 0.04, 0.8), Color(CYAN.r, CYAN.g, CYAN.b, 0.35), 8, 1)
+	controls.custom_minimum_size = Vector2(760, 0)
+	var cs := _panel_style(Color(0.015, 0.025, 0.04, 0.82), Color(CYAN.r, CYAN.g, CYAN.b, 0.35), 10, 1)
 	cs.content_margin_left = 26
 	cs.content_margin_right = 26
 	cs.content_margin_top = 16
@@ -400,14 +423,11 @@ func _build_title() -> void:
 	var cv := VBoxContainer.new()
 	cv.add_theme_constant_override("separation", 3)
 	controls.add_child(cv)
-	_control_row(cv, "WASD", "Moverse a pie y conducir")
-	_control_row(cv, "RATÓN", "Mirar y apuntar")
-	_control_row(cv, "CLIC IZQUIERDO", "Disparar")
-	_control_row(cv, "CLIC DERECHO", "Apuntar con precisión")
-	_control_row(cv, "ESPACIO", "Saltar / freno de mano")
-	_control_row(cv, "F", "Entrar o salir del vehículo")
-	_control_row(cv, "R / 1-4", "Recargar / cambiar de arma")
-	_control_row(cv, "ESC", "Pausa")
+	_control_row(cv, "CELULAR", "Joystick izquierdo: moverte / manejar")
+	_control_row(cv, "CELULAR", "Joystick derecho: mirar y apuntar")
+	_control_row(cv, "CELULAR", "Botones: disparar, apuntar, saltar, entrar/salir")
+	_control_row(cv, "PC", "WASD mover · Ratón mirar · Clic disparar")
+	_control_row(cv, "PC", "F entrar/salir · R recargar · ESPACIO saltar/freno")
 
 	var spacer2 := Control.new()
 	spacer2.custom_minimum_size = Vector2(0, 18)
