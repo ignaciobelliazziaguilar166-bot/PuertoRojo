@@ -107,9 +107,11 @@ O usa el script:
 
 - ✅ APK listo: `builds/PuertoRojo.apk` (ARM64, firmado, Android 8+ / minSdk 24).
 - Recomendado para celulares de gama media y alta.
+- **Controles táctiles en celular:** joystick + botones (disparar, apuntar, saltar, entrar al auto, recargar, arma, pausa). Ya no necesitas teclado.
+- Al abrir el juego detecta si hay una versión nueva y muestra un aviso para descargar la actualización.
 - La versión Android usa ajustes reducidos (menos lluvia/niebla pesada) para mejor rendimiento.
 
-**Instalar:** copia el APK al celular y ábrelo (activa “Instalar apps desconocidas” si te lo pide).
+**Instalar / actualizar:** descarga el APK nuevo, ábrelo e instálalo encima de la anterior (activa “Instalar apps desconocidas” si te lo pide).
 
 **Regenerar APK (en PC con Godot 4.4):**
 ```bash

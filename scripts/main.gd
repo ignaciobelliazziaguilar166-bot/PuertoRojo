@@ -55,6 +55,10 @@ var music: AudioStreamPlayer
 var moon: DirectionalLight3D
 
 
+const APP_VERSION := "1.3.0"
+const VERSION_URL := "https://raw.githubusercontent.com/ignaciobelliazziaguilar166-bot/PuertoRojo/main/VERSION"
+const DOWNLOAD_URL := "https://github.com/ignaciobelliazziaguilar166-bot/PuertoRojo/releases/latest"
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("world")
@@ -579,15 +583,16 @@ func _mouse(button: MouseButton) -> InputEventMouseButton:
 
 ## Recibe las teclas de menu desde el HUD, que sigue procesando aunque el
 ## arbol este en pausa. Asi el mundo puede congelarse sin perder el menu.
+func _is_mobile() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("web_android") or OS.has_feature("web_ios") or DisplayServer.is_touchscreen_available()
+
+
 func handle_menu_event(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match state:
 			"title":
 				if event.keycode == KEY_LEFT or event.keycode == KEY_RIGHT or event.keycode == KEY_A or event.keycode == KEY_D:
-					game_mode = "free" if game_mode == "story" else "story"
-					if hud != null:
-						hud.set_mode_selection(game_mode)
-					Sfx.play_2d(self, "ui", -12.0, 1.0)
+					_toggle_mode()
 				elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER or event.keycode == KEY_SPACE:
 					start_game()
 				elif event.keycode == KEY_ESCAPE or event.keycode == KEY_Q:
@@ -610,8 +615,15 @@ func handle_menu_event(event: InputEvent) -> void:
 				elif event.keycode == KEY_Q:
 					get_tree().quit()
 	elif event is InputEventMouseButton and event.pressed and state == "playing":
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if not _is_mobile() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _toggle_mode() -> void:
+	game_mode = "free" if game_mode == "story" else "story"
+	if hud != null:
+		hud.set_mode_selection(game_mode)
+	Sfx.play_2d(self, "ui", -12.0, 1.0)
 
 
 func start_game() -> void:
@@ -621,7 +633,14 @@ func start_game() -> void:
 	start_time = Time.get_ticks_msec() / 1000.0
 	player.input_enabled = true
 	hud.show_title(false)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not _is_mobile():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if hud != null and hud.has_method("set_touch_visible"):
+		hud.set_touch_visible(_is_mobile())
+		if hud.has_method("set_mobile_mode"):
+			hud.set_mobile_mode(_is_mobile())
 	if game_mode == "free":
 		_start_free_mode()
 	else:
@@ -634,11 +653,16 @@ func set_paused(paused: bool) -> void:
 		get_tree().paused = true
 		hud.show_pause(true)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if hud != null and hud.has_method("set_touch_visible"):
+			hud.set_touch_visible(false)
 	elif not paused and state == "paused":
 		state = "playing"
 		get_tree().paused = false
 		hud.show_pause(false)
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not _is_mobile():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if hud != null and hud.has_method("set_touch_visible"):
+			hud.set_touch_visible(_is_mobile())
 
 
 func restart() -> void:
@@ -646,6 +670,37 @@ func restart() -> void:
 		print("PRT restart invoked")
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+func request_start_game() -> void:
+	if state == "title":
+		start_game()
+	elif state == "ended":
+		restart()
+
+
+func request_toggle_mode() -> void:
+	if state == "title":
+		_toggle_mode()
+
+
+func request_pause_toggle() -> void:
+	if state == "playing":
+		set_paused(true)
+	elif state == "paused":
+		set_paused(false)
+
+
+func request_ui_accept() -> void:
+	if state == "title":
+		start_game()
+	elif state == "ended":
+		restart()
+
+func request_next_weapon() -> void:
+	if player != null and is_instance_valid(player):
+		player.switch_weapon((player.current_weapon + 1) % 4)
+
 
 
 # ------------------------------------------------------------------- ambiente
@@ -900,6 +955,7 @@ func _create_hud() -> void:
 	add_child(hud)
 	hud.setup(self, player)
 	player.connect_hud(hud)
+	_check_for_update()
 
 
 # -------------------------------------------------------------------- mision
@@ -1557,3 +1613,45 @@ func _stats() -> Dictionary:
 		"lieutenants": lieutenants_killed,
 		"max_wanted": max_wanted,
 	}
+
+
+func _check_for_update() -> void:
+	# Aviso de actualización (solo online). No bloquea el juego.
+	if OS.has_feature("editor"):
+		return
+	var req := HTTPRequest.new()
+	req.name = "UpdateCheck"
+	req.timeout = 6.0
+	add_child(req)
+	req.request_completed.connect(_on_update_check_completed.bind(req))
+	var err := req.request(VERSION_URL)
+	if err != OK:
+		req.queue_free()
+
+
+func _on_update_check_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray, req: HTTPRequest) -> void:
+	if is_instance_valid(req):
+		req.queue_free()
+	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+		return
+	var latest := body.get_string_from_utf8().strip_edges()
+	if latest == "":
+		return
+	if _is_newer_version(latest, APP_VERSION):
+		if hud != null and hud.has_method("show_update_prompt"):
+			hud.show_update_prompt(latest)
+		if hud != null and hud.has_method("message"):
+			hud.message("Hay actualización v%s disponible. Toca DESCARGAR ACTUALIZACIÓN." % latest, 5.0)
+
+
+func _is_newer_version(latest: String, current: String) -> bool:
+	var a := latest.split(".")
+	var b := current.split(".")
+	for i in range(maxi(a.size(), b.size())):
+		var ai := int(a[i]) if i < a.size() and a[i].is_valid_int() else 0
+		var bi := int(b[i]) if i < b.size() and b[i].is_valid_int() else 0
+		if ai > bi:
+			return true
+		if ai < bi:
+			return false
+	return false

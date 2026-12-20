@@ -50,6 +50,11 @@ var title_enter: Label
 var title_mode: Label
 var title_time := 0.0
 var selected_mode := "story"
+var update_label: Label
+var touch: Node = null
+var update_button: Button = null
+var latest_version := ""
+var update_panel: Control = null
 var end_title: Label
 var end_sub: Label
 var end_stats: Label
@@ -85,6 +90,7 @@ func _ready() -> void:
 	_build_title()
 	_build_pause()
 	_build_end()
+	_build_touch_controls()
 	_ignore_mouse(root)
 	gameplay.visible = false
 	title_screen.visible = true
@@ -95,6 +101,9 @@ func setup(w: Node, p: Player) -> void:
 	player = p
 	minimap.world = w
 	minimap.player = p
+	if touch != null and touch.has_method("setup"):
+		touch.setup(w)
+	_apply_mobile_labels()
 
 
 ## El HUD procesa siempre (incluso en pausa), asi que reenvia las teclas de
@@ -420,6 +429,55 @@ func _build_title() -> void:
 	title_enter.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	v.add_child(title_enter)
 
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 16)
+	v.add_child(btn_row)
+	var play_btn := _make_menu_button("JUGAR", Color(1.0,0.74,0.2,0.92), 280, 64)
+	play_btn.pressed.connect(_on_title_play_pressed)
+	btn_row.add_child(play_btn)
+	var mode_btn := _make_menu_button("CAMBIAR MODO", Color(0.35,0.88,1.0,0.85), 260, 64)
+	mode_btn.pressed.connect(_on_title_mode_pressed)
+	btn_row.add_child(mode_btn)
+	var quit_btn := _make_menu_button("SALIR", Color(1.0,0.35,0.35,0.8), 180, 64)
+	quit_btn.pressed.connect(_on_title_quit_pressed)
+	btn_row.add_child(quit_btn)
+
+	update_label = _label("", Lib.FONT_BOLD, 16, Color(1.0, 0.8, 0.3))
+	update_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	update_label.visible = false
+	v.add_child(update_label)
+
+	# ventana de actualización
+	var upd_panel := PanelContainer.new()
+	upd_panel.name = "UpdatePanel"
+	upd_panel.visible = false
+	var us := _panel_style(Color(0.06,0.12,0.08,0.96), Color(0.4,1.0,0.6,0.7), 10, 2)
+	us.content_margin_left = 20
+	us.content_margin_right = 20
+	us.content_margin_top = 14
+	us.content_margin_bottom = 14
+	upd_panel.add_theme_stylebox_override("panel", us)
+	v.add_child(upd_panel)
+	var uv := VBoxContainer.new()
+	uv.add_theme_constant_override("separation", 8)
+	upd_panel.add_child(uv)
+	update_label = _label("ACTUALIZACIÓN DISPONIBLE", Lib.FONT_BOLD, 20, Color(0.7,1.0,0.7))
+	update_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	update_label.visible = true
+	uv.add_child(update_label)
+	var urow := HBoxContainer.new()
+	urow.alignment = BoxContainer.ALIGNMENT_CENTER
+	urow.add_theme_constant_override("separation", 10)
+	uv.add_child(urow)
+	update_button = _make_menu_button("DESCARGAR APK", Color(0.4,1.0,0.6,0.95), 260, 52)
+	update_button.pressed.connect(_on_update_pressed)
+	urow.add_child(update_button)
+	var later := _make_menu_button("MÁS TARDE", Color(0.8,0.8,0.85,0.8), 180, 52)
+	later.pressed.connect(func(): upd_panel.visible = false)
+	urow.add_child(later)
+	update_panel = upd_panel
+
 	var credit := _label("GODOT 4.4  ·  CIUDAD, VEHÍCULOS Y EFECTOS 100% PROCEDURALES", Lib.FONT_MEDIUM, 13, Color(0.5, 0.56, 0.65))
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(credit)
@@ -457,9 +515,19 @@ func _build_pause() -> void:
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 10)
 	v.add_child(spacer)
-	_menu_row(v, "ESC", "CONTINUAR")
+	_menu_row(v, "ESC / TOQUE", "CONTINUAR")
 	_menu_row(v, "R", "REINICIAR PARTIDA")
 	_menu_row(v, "Q", "SALIR DEL JUEGO")
+	var pbtn := HBoxContainer.new()
+	pbtn.alignment = BoxContainer.ALIGNMENT_CENTER
+	pbtn.add_theme_constant_override("separation", 14)
+	v.add_child(pbtn)
+	var resume := _make_menu_button("CONTINUAR", Color(0.35,0.88,1.0,0.85), 220, 58)
+	resume.pressed.connect(_on_pause_resume_pressed)
+	pbtn.add_child(resume)
+	var restart := _make_menu_button("REINICIAR", Color(1.0,0.74,0.2,0.9), 220, 58)
+	restart.pressed.connect(_on_pause_restart_pressed)
+	pbtn.add_child(restart)
 
 
 func _build_end() -> void:
@@ -511,6 +579,16 @@ func _build_end() -> void:
 	end_enter.add_theme_constant_override("outline_size", 5)
 	end_enter.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	v.add_child(end_enter)
+	var erow := HBoxContainer.new()
+	erow.alignment = BoxContainer.ALIGNMENT_CENTER
+	erow.add_theme_constant_override("separation", 14)
+	v.add_child(erow)
+	var rb := _make_menu_button("REINICIAR", Color(1.0,0.74,0.2,0.9), 240, 60)
+	rb.pressed.connect(_on_pause_restart_pressed)
+	erow.add_child(rb)
+	var qb := _make_menu_button("SALIR", Color(1.0,0.35,0.35,0.8), 180, 60)
+	qb.pressed.connect(_on_title_quit_pressed)
+	erow.add_child(qb)
 
 
 # --------------------------------------------------------------------- proceso
@@ -682,6 +760,9 @@ func show_title(visible: bool) -> void:
 	gameplay.visible = not visible
 	if visible:
 		title_time = 0.0
+	if touch != null and touch.has_method("set_visible_touch"):
+		touch.set_visible_touch(false)
+	_apply_mobile_labels()
 
 
 func set_mode_selection(mode: String) -> void:
@@ -694,16 +775,21 @@ func set_mode_selection(mode: String) -> void:
 	else:
 		title_mode.text = "MODO:  [ HISTORIA ]      MODO LIBRE"
 		title_mode.add_theme_color_override("font_color", GOLD)
+	_apply_mobile_labels()
 
 
 func show_pause(visible: bool) -> void:
 	pause_screen.visible = visible
+	if touch != null and touch.has_method("set_visible_touch"):
+		touch.set_visible_touch(not visible and gameplay.visible and _is_mobile_runtime())
 
 
 func show_end(victory: bool, stats: Dictionary) -> void:
 	end_screen.visible = true
 	end_time = 0.0
 	gameplay.visible = false
+	if touch != null and touch.has_method("set_visible_touch"):
+		touch.set_visible_touch(false)
 	if victory:
 		end_title.text = "MISIÓN COMPLETADA"
 		end_title.add_theme_color_override("font_color", GOLD)
@@ -789,11 +875,116 @@ func _menu_row(parent: VBoxContainer, key: String, action: String) -> void:
 func _ignore_mouse(node: Node) -> void:
 	if node is Control:
 		var c := node as Control
+		# no tocar botones ni paneles interactivos
+		if c is Button:
+			return
 		if c != root:
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child in node.get_children():
 		_ignore_mouse(child)
 
+
+
+func _make_menu_button(text: String, color: Color, w: int, h: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(w, h)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	var st := StyleBoxFlat.new()
+	st.bg_color = color
+	st.border_color = Color(1,1,1,0.35)
+	st.set_border_width_all(2)
+	st.corner_radius_top_left = 12
+	st.corner_radius_top_right = 12
+	st.corner_radius_bottom_left = 12
+	st.corner_radius_bottom_right = 12
+	b.add_theme_stylebox_override("normal", st)
+	var hp := st.duplicate()
+	hp.bg_color = Color(color.r, color.g, color.b, minf(1.0, color.a + 0.08))
+	b.add_theme_stylebox_override("hover", hp)
+	b.add_theme_stylebox_override("pressed", hp)
+	b.add_theme_font_override("font", Lib.FONT_BOLD)
+	b.add_theme_font_size_override("font_size", 24)
+	b.add_theme_color_override("font_color", Color(0.05,0.06,0.08))
+	return b
+
+
+func _build_touch_controls() -> void:
+	var script = load("res://scripts/touch_controls.gd")
+	if script == null:
+		return
+	touch = script.new()
+	touch.name = "TouchControls"
+	root.add_child(touch)
+	if touch.has_method("setup"):
+		touch.setup(world)
+	if touch.has_method("set_visible_touch"):
+		touch.set_visible_touch(false)
+
+
+func set_touch_visible(v: bool) -> void:
+	if touch != null and touch.has_method("set_visible_touch"):
+		touch.set_visible_touch(v)
+
+
+func _is_mobile_runtime() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("web_android") or OS.has_feature("web_ios") or DisplayServer.is_touchscreen_available()
+
+
+func set_mobile_mode(is_mobile: bool) -> void:
+	_apply_mobile_labels(is_mobile)
+	if is_mobile:
+		message("CONTROLES TÁCTILES ACTIVADOS", 2.8)
+
+
+func _apply_mobile_labels(force_mobile: Variant = null) -> void:
+	var is_mobile := _is_mobile_runtime()
+	if force_mobile != null:
+		is_mobile = bool(force_mobile)
+	if title_enter != null:
+		title_enter.text = "TOCA  JUGAR  PARA EMPEZAR" if is_mobile else "PULSA  ENTER  PARA JUGAR"
+	if end_enter != null:
+		end_enter.text = "TOCA  REINICIAR  PARA VOLVER" if is_mobile else "PULSA  ENTER  PARA REINICIAR"
+
+
+func _on_title_play_pressed() -> void:
+	if world != null and world.has_method("request_start_game"):
+		world.request_start_game()
+
+
+func _on_title_mode_pressed() -> void:
+	if world != null and world.has_method("request_toggle_mode"):
+		world.request_toggle_mode()
+
+
+func _on_title_quit_pressed() -> void:
+	get_tree().quit()
+
+
+func _on_pause_resume_pressed() -> void:
+	if world != null and world.has_method("request_pause_toggle"):
+		world.request_pause_toggle()
+
+
+func _on_pause_restart_pressed() -> void:
+	if world != null and world.has_method("restart"):
+		world.restart()
+
+
+func show_update_prompt(latest: String) -> void:
+	latest_version = latest
+	if update_label != null:
+		update_label.visible = true
+		update_label.text = "Hay una nueva versión v%s disponible. Descárgala para tener lo nuevo." % latest
+	if update_button != null:
+		update_button.visible = true
+		update_button.text = "DESCARGAR v%s" % latest
+	if update_panel != null:
+		update_panel.visible = true
+
+func _on_update_pressed() -> void:
+	OS.shell_open("https://github.com/ignaciobelliazziaguilar166-bot/PuertoRojo/releases/latest")
 
 # --------------------------------------------------------------- estrellas
 
@@ -839,3 +1030,4 @@ class WantedStars extends Control:
 			var r := outer if i % 2 == 0 else inner
 			pts.append(center + Vector2(cos(ang), sin(ang)) * r)
 		return pts
+

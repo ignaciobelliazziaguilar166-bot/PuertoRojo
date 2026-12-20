@@ -33,6 +33,9 @@ var last_mouse_ms := 0
 var aim_blend := 0.0
 var aiming := false
 var fov_target := 68.0
+var look_touch_index := -1
+var look_last := Vector2.ZERO
+var mobile := false
 
 var visual: Node3D
 var arms: Array = []
@@ -69,6 +72,7 @@ var _near_car: Car = null
 
 func _ready() -> void:
 	add_to_group("player")
+	mobile = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("web_android") or OS.has_feature("web_ios") or DisplayServer.is_touchscreen_available()
 	collision_layer = Lib.PLAYER
 	collision_mask = Lib.WORLD | Lib.VEHICLE | Lib.ENEMY
 	floor_snap_length = 0.45
@@ -137,6 +141,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			switch_weapon((current_weapon + 3) % 4)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			switch_weapon((current_weapon + 1) % 4)
+	elif event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if not t.pressed and t.index == look_touch_index:
+			look_touch_index = -1
+			return
+		if t.pressed and _is_look_touch(t.position):
+			look_touch_index = t.index
+			look_last = t.position
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if d.index == look_touch_index:
+			var rel := d.position - look_last
+			look_last = d.position
+			camera_yaw = wrapf(camera_yaw - rel.x * mouse_sensitivity * 1.15, -PI, PI)
+			camera_pitch = clampf(camera_pitch - rel.y * mouse_sensitivity * 1.15, -1.15, 0.85)
+			last_mouse_ms = Time.get_ticks_msec()
+
+
+func _is_look_touch(pos: Vector2) -> bool:
+	var vp := get_viewport().get_visible_rect().size
+	# lado derecho de la pantalla, sin pisar la zona del joystick inferior izquierdo
+	if pos.x < vp.x * 0.38:
+		return false
+	if pos.x < vp.x * 0.55 and pos.y > vp.y * 0.45:
+		return false
+	return true
 
 
 func _process(delta: float) -> void:
